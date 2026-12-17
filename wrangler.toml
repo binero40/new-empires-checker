@@ -1,0 +1,9 @@
+name = "new-empires-checker"
+compatibility_date = "2024-04-01"
+
+# Configuración para Pages Functions
+[env.production]
+pages_build_output_dir = "."
+
+# Nota: Si no vas a usar variables de entorno secretas ahora,
+# esto es lo básico necesario para que funcione.
