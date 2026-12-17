@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Checker Live</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --card: #161b22;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --mute: #7d8590;
+            --accent: #2f81f7;
+            --success: #2ea043;
+            --error: #da3633;
+            --warn: #e3b341;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .main-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-panel { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 15px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: #090c10;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            resize: vertical;
+            font-size: 13px;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        button {
+            cursor: pointer;
+            background-color: #238636;
+            color: white;
+            border: 1px solid rgba(27,31,35,0.15);
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 20px;
+            padding: 6px 16px;
+            margin-top: 10px;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+
+        button:hover { background-color: #2ea043; }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .stats {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            background: var(--bg);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .stat { flex: 1; text-align: center; }
+        .stat-val { font-weight: bold; font-size: 18px; display: block; }
+        .stat-lbl { font-size: 12px; color: var(--mute); }
+
+        .output {
+            background: #090c10;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+        }
+
+        .entry { margin-bottom: 5px; border-bottom: 1px solid #21262d; padding-bottom: 5px; }
+        .ok { color: var(--success); }
+        .bad { color: var(--error); }
+        .warn { color: var(--warn); }
+        .dim { color: var(--mute); font-style: italic; }
+
+        /* Loader simple */
+        .loader { border: 2px solid var(--border); border-top: 2px solid var(--accent); border-radius: 50%; width: 16px; height: 16px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 5px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🔹 Neon Checker (Cloudflare Functions)</h1>
+    <div style="margin-bottom: 15px; font-size: 13px; color: var(--mute);">
+        Entorno: <span id="env-status">Detectando...</span> | API: <code>/api/check</code>
+    </div>
+
+    <div class="main-panel">
+        <!-- Panel Izquierdo: Input -->
+        <div class="card">
+            <label for="cardList">Lista de Tarjetas (PAN|MM|AAAA|CVV)</label>
+            <textarea id="cardList" placeholder="5154620035042280|04|2033|517&#10;5154620027532108|06|2026|835"></textarea>
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button id="startBtn">Iniciar Check</button>
+                <button id="stopBtn" disabled style="background-color: var(--border);">Detener</button>
+            </div>
+            <div style="margin-top: 15px;">
+                <label>Settings</label>
+                <div style="font-size: 13px; color: var(--mute);">
+                    <label><input type="checkbox" id="chkLuhn" checked> Validar Algoritmo Luhn</label>
+                    <label><input type="checkbox" id="chkFormat" checked> Validar Formato Básico</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Output -->
+        <div class="card">
+            <div class="stats">
+                <div class="stat"><span class="stat-val" id="statTotal">0</span><span class="stat-lbl">Total</span></div>
+                <div class="stat"><span class="stat-val" id="statLive" style="color: var(--success);">0</span><span
